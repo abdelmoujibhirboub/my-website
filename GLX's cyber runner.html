@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Cyber Runner</title>
+    <style>
+        body { margin: 0; background: #000000; display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100vh; color: #00d4ff; font-family: sans-serif; overflow: hidden; }
+        canvas { background: #170239; border-bottom: 4px solid #2104a3; }
+        .ui { margin-bottom: 10px; font-size: 24px; font-weight: bold; }
+    </style>
+</head>
+<body>
+    <div class="ui">SCORE: <span id="score">0</span></div>
+    <canvas id="game" width="800" height="200"></canvas>
+    <p>Appuie sur <b>ESPACE</b> ou <b>CLIQUE</b> pour sauter</p>
+
+<script>
+const canvas = document.getElementById('game');
+const ctx = canvas.getContext('2d');
+const scoreEl = document.getElementById('score');
+
+// État du jeu
+let score = 0;
+let gameSpeed = 3;
+let isGameOver = false;
+
+// Le Joueur
+const player = {
+    x: 50, y: 150, w: 30, h: 30,
+    dy: 0, jumpForce: 12, gravity: 0.5, grounded: false
+};
+
+// Les Obstacles
+let obstacles = [];
+
+function spawnObstacle() {
+    let size = Math.random() * (40 - 20) + 20;
+    obstacles.push({ x: canvas.width, y: canvas.height - size, w: 20, h: size });
+}
+
+function update() {
+    if (isGameOver) return;
+
+    // Gravité et Saut
+    if (!player.grounded) {
+        player.dy += player.gravity;
+        player.y += player.dy;
+    }
+
+    if (player.y + player.h >= canvas.height) {
+        player.y = canvas.height - player.h;
+        player.dy = 0;
+        player.grounded = true;
+    }
+
+    // Gestion obstacles
+    if (Math.random() < 0.006) spawnObstacle();
+
+    obstacles.forEach((obs, i) => {
+        obs.x -= gameSpeed;
+
+        // Collision
+        if (player.x < obs.x + obs.w && player.x + player.w > obs.x &&
+            player.y < obs.y + obs.h && player.y + player.h > obs.y) {
+            isGameOver = true;
+            alert("GAME OVER ! Score : " + Math.floor(score));
+            document.location.reload();
+        }
+
+        if (obs.x + obs.w < 0) obstacles.splice(i, 1);
+    });
+
+    score += 0.1;
+    scoreEl.innerText = Math.floor(score);
+    gameSpeed += 0.001;
+}
+
+function draw() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    // Dessiner Joueur
+    ctx.fillStyle = "#00d4ff";
+    ctx.shadowBlur = 15;
+    ctx.shadowColor = "#00d4ff";
+    ctx.fillRect(player.x, player.y, player.w, player.h);
+
+    // Dessiner Obstacles
+    ctx.fillStyle = "#ff0055";
+    ctx.shadowColor = "#ff0055";
+    obstacles.forEach(obs => {
+        ctx.fillRect(obs.x, obs.y, obs.w, obs.h);
+    });
+
+    update();
+    requestAnimationFrame(draw);
+}
+
+// Contrôles
+window.addEventListener('keydown', (e) => {
+    if (e.code === "Space" && player.grounded) {
+        player.dy = -player.jumpForce;
+        player.grounded = false;
+    }
+});
+
+canvas.addEventListener('mousedown', () => {
+    if (player.grounded) {
+        player.dy = -player.jumpForce;
+        player.grounded = false;
+    }
+});
+
+draw();
+</script>
+</body>
+</html>
